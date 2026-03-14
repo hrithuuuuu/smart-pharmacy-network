@@ -1,0 +1,626 @@
+// RxPilot — AI Pharmacy Assistant — Frontend Logic
+const API = 'http://localhost:3000/api';
+let allMedicines = [], allPatients = [];
+let searchTimer = null, confirmCallback = null;
+
+// ─── Init ────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+    updateClock();
+    setInterval(updateClock, 1000);
+    checkServerStatus();
+    setInterval(checkServerStatus, 15000);
+    loadDashboard();
+    // greeting
+    const h = new Date().getHours();
+    const el = document.getElementById('greeting-time');
+    if (el) el.textContent = h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
+    // pre-fill reminder date
+    const rd = document.getElementById('r-date');
+    if (rd) rd.value = new Date().toISOString().split('T')[0];
+    // confirm button
+    const cy = document.getElementById('confirm-yes');
+    if (cy) cy.addEventListener('click', () => { closeConfirm(); if (confirmCallback) confirmCallback(); });
+});
+
+function updateClock() {
+    const now = new Date();
+    const d = document.getElementById('topbar-date');
+    const t = document.getElementById('topbar-time');
+    if (d) d.textContent = now.toLocaleDateString('en-IN', { weekday:'short', year:'numeric', month:'short', day:'numeric' });
+    if (t) t.textContent = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+async function checkServerStatus() {
+    const dot  = document.getElementById('db-status-dot');
+    const text = document.getElementById('db-status-text');
+    try {
+        const r = await fetch(`${API}/dashboard/summary`, { signal: AbortSignal.timeout(4000) });
+        if (r.ok) { dot.className = 'status-dot online'; text.textContent = 'Database Connected'; }
+        else throw new Error();
+    } catch { dot.className = 'status-dot offline'; text.textContent = 'Server Offline'; }
+}
+
+// ─── Navigation ──────────────────────────────────────────
+function showPage(id, navEl) {
+    document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const pg = document.getElementById(`page-${id}`);
+    if (pg) pg.classList.remove('hidden');
+    if (navEl) navEl.classList.add('active');
+    const titleEl = document.getElementById('page-title');
+    if (titleEl) titleEl.textContent = navEl ? navEl.textContent.trim() : id;
+    if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+    switch (id) {
+        case 'dashboard':    loadDashboard(); break;
+        case 'inventory':    loadInventory(); break;
+        case 'expiry':       loadExpiring(90, document.querySelector('.filter-pill-bar .pill')); break;
+        case 'lowstock':     loadLowStock(); break;
+        case 'reminders':    loadReminders(); break;
+        case 'patients':     loadPatients(); break;
+        case 'add-reminder': populateRemindersForm(); break;
+        case 'sell':         initSellPage(); break;
+    }
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+// ─── Dashboard ───────────────────────────────────────────
+async function loadDashboard() {
+    try {
+        const [sum, ls, ts, exp, rem] = await Promise.all([
+            fetchJSON(`${API}/dashboard/summary`),
+            fetchJSON(`${API}/medicines/status/low-stock`),
+            fetchJSON(`${API}/dashboard/top-selling`),
+            fetchJSON(`${API}/medicines/status/expiring?days=90`),
+            fetchJSON(`${API}/reminders`)
+        ]);
+        if (sum?.data) {
+            const s = sum.data;
+            setEl('stat-total',    s.total_medicines);
+            setEl('stat-revenue',  '₹' + Number(s.today_revenue || 0).toFixed(0));
+            setEl('stat-lowstock', s.low_stock_count);
+            setEl('stat-expiring', s.expiring_30_days);
+            setEl('stat-patients', s.total_patients);
+            setEl('stat-value',    '₹' + (Number(s.total_inventory_value || 0) / 1000).toFixed(1) + 'k');
+            const eb = document.getElementById('expiry-badge');
+            const lb = document.getElementById('lowstock-badge');
+            if (eb) { eb.textContent = s.expiring_90_days; eb.style.display = s.expiring_90_days ? '' : 'none'; }
+            if (lb) { lb.textContent = s.low_stock_count;  lb.style.display = s.low_stock_count  ? '' : 'none'; }
+        }
+        setTbody('dash-lowstock', ls?.data?.length
+            ? ls.data.slice(0,5).map(m => `<tr><td><strong>${esc(m.name)}</strong></td><td><span class="badge b-rose">${m.quantity}</span></td><td><span class="badge b-cyan">Order ${m.reorder_quantity}</span></td></tr>`)
+            : ['<tr><td colspan="3" class="tc">✅ All stocked</td></tr>']);
+        setTbody('dash-reminders', rem?.data?.length
+            ? rem.data.slice(0,5).map(r => `<tr><td><strong>${esc(r.patient_name)}</strong></td><td>${esc(r.medicine_name)}</td><td>${r.days_overdue>0?`<span class="badge b-rose">⚠ ${r.days_overdue}d</span>`:`<span class="badge b-amber">Due soon</span>`}</td></tr>`)
+            : ['<tr><td colspan="3" class="tc">✅ No pending</td></tr>']);
+        setTbody('dash-topselling', ts?.data?.length
+            ? ts.data.map((m,i) => `<tr><td><span class="badge ${i<3?'b-indigo':'b-gray'}">#${i+1}</span></td><td>${esc(m.name)}</td><td>${m.total_sold}</td><td>₹${parseFloat(m.total_revenue||0).toFixed(0)}</td></tr>`)
+            : ['<tr><td colspan="4" class="tc">No sales data</td></tr>']);
+        setTbody('dash-expiry', exp?.data?.length
+            ? exp.data.slice(0,5).map(m => `<tr><td>${esc(m.name)}</td><td>${m.quantity}</td><td>${expiryBadge(m.days_until_expiry)}</td></tr>`)
+            : ['<tr><td colspan="3" class="tc">✅ None expiring</td></tr>']);
+    } catch(e) { console.error('Dashboard:', e); }
+}
+
+// ─── Inventory ───────────────────────────────────────────
+async function loadInventory() {
+    setTbody('inventory-body', ['<tr><td colspan="9" class="tc">Loading…</td></tr>']);
+    try {
+        const r = await fetchJSON(`${API}/medicines`);
+        allMedicines = r?.data || [];
+        renderInventory(allMedicines);
+    } catch { setTbody('inventory-body', ['<tr><td colspan="9" class="tc">⚠ Server offline</td></tr>']); }
+}
+
+function renderInventory(meds) {
+    setTbody('inventory-body', meds.length
+        ? meds.map(m => {
+            const d = m.days_until_expiry;
+            const status = d < 0 ? '<span class="badge b-rose">Expired</span>'
+                : m.quantity === 0 ? '<span class="badge b-rose">Out of Stock</span>'
+                : m.quantity <= m.reorder_level ? '<span class="badge b-amber">Low Stock</span>'
+                : d <= 30 ? '<span class="badge b-amber">Near Expiry</span>'
+                : '<span class="badge b-green">OK</span>';
+            return `<tr>
+                <td><strong>${esc(m.name)}</strong></td>
+                <td>${esc(m.generic_name||'—')}</td>
+                <td>${esc(m.category||'—')}</td>
+                <td style="font-family:monospace;font-size:.75rem">${esc(m.batch_number)}</td>
+                <td>${m.quantity} ${m.unit||''}</td>
+                <td>₹${parseFloat(m.price_per_unit).toFixed(2)}</td>
+                <td>${m.expiry_date}</td>
+                <td>${status}</td>
+                <td><div class="actions-cell">
+                    <button class="btn-tbl btn-edit" onclick="openEditMed(${m.id})">✏ Edit</button>
+                    <button class="btn-tbl btn-del"  onclick="confirmDelete('medicine',${m.id},'${esc(m.name)}')">🗑 Del</button>
+                </div></td></tr>`;
+        })
+        : ['<tr><td colspan="9" class="tc">No medicines found</td></tr>']);
+}
+
+function filterInventoryTable(q) {
+    const f = q.toLowerCase();
+    renderInventory(allMedicines.filter(m =>
+        m.name.toLowerCase().includes(f) || (m.generic_name||'').toLowerCase().includes(f) ||
+        (m.category||'').toLowerCase().includes(f) || m.batch_number.toLowerCase().includes(f)));
+}
+
+// ─── Add Medicine ─────────────────────────────────────────
+async function addMedicine(e) {
+    e.preventDefault();
+    const btn = document.getElementById('add-medicine-btn');
+    const fb  = document.getElementById('med-feedback');   // ← correct HTML id
+    btn.disabled = true; btn.textContent = 'Adding…';
+    if (fb) fb.className = 'form-feedback hidden';
+    const payload = {
+        name: val('f-name'), generic_name: val('f-generic'), category: val('f-category'),
+        batch_number: val('f-batch'), barcode: val('f-barcode'),
+        quantity: +val('f-quantity'), unit: val('f-unit'),
+        price_per_unit: +val('f-price'),
+        reorder_level: +val('f-reorder-level') || 20,
+        reorder_quantity: +val('f-reorder-qty') || 50,
+        manufacturing_date: val('f-mfg'), expiry_date: val('f-expiry'),
+        requires_prescription: document.getElementById('f-prescription')?.checked || false,
+        description: val('f-description'), alternatives: val('f-alternatives')
+    };
+    try {
+        const r = await postJSON(`${API}/medicines`, payload);
+        if (r.success) {
+            setFeedback('med-feedback', 'success', `✅ "${payload.name}" added!`);
+            document.getElementById('add-medicine-form').reset();
+            showToast('Medicine added!', 'success');
+        } else throw new Error(r.error);
+    } catch(err) { setFeedback('med-feedback', 'error', '❌ ' + err.message); }
+    finally { btn.disabled = false; btn.textContent = '➕ Add Medicine'; }
+}
+
+// ─── Edit Medicine Modal ──────────────────────────────────
+function openEditMed(id) {
+    const m = allMedicines.find(x => x.id === id);
+    if (!m) return;
+    setVal('em-id', id); setVal('em-name', m.name); setVal('em-qty', m.quantity);
+    setVal('em-price', m.price_per_unit); setVal('em-expiry', m.expiry_date);
+    setVal('em-reorder-lvl', m.reorder_level); setVal('em-reorder-qty', m.reorder_quantity);
+    setVal('em-alternatives', m.alternatives||'');
+    document.getElementById('edit-med-modal').classList.remove('hidden');
+}
+
+async function saveMedicineEdit() {
+    const id = val('em-id');
+    try {
+        const r = await fetch(`${API}/medicines/${id}`, {
+            method:'PUT', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({
+                name: val('em-name'), quantity: +val('em-qty'), price_per_unit: +val('em-price'),
+                expiry_date: val('em-expiry'), reorder_level: +val('em-reorder-lvl'),
+                reorder_quantity: +val('em-reorder-qty'), alternatives: val('em-alternatives')
+            })
+        }).then(r => r.json());
+        if (r.success) { document.getElementById('edit-med-modal').classList.add('hidden'); showToast('Updated!', 'success'); loadInventory(); }
+        else throw new Error(r.error);
+    } catch(e) { showToast(e.message, 'error'); }
+}
+
+// ─── Expiry ──────────────────────────────────────────────
+async function loadExpiring(days, btn) {
+    document.querySelectorAll('.filter-pill-bar .pill').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    setTbody('expiry-body', ['<tr><td colspan="7" class="tc">Loading…</td></tr>']);
+    try {
+        const r = await fetchJSON(`${API}/medicines/status/expiring?days=${days}`);
+        setTbody('expiry-body', r?.data?.length
+            ? r.data.map(m => `<tr>
+                <td><strong>${esc(m.name)}</strong></td>
+                <td>${esc(m.generic_name||'—')}</td>
+                <td style="font-family:monospace;font-size:.75rem">${esc(m.batch_number)}</td>
+                <td>${m.quantity}</td><td>${m.expiry_date}</td>
+                <td>${m.days_until_expiry}d</td><td>${expiryBadge(m.days_until_expiry)}</td></tr>`)
+            : [`<tr><td colspan="7" class="tc">✅ Nothing expiring in ${days} days</td></tr>`]);
+    } catch { setTbody('expiry-body', ['<tr><td colspan="7" class="tc">⚠ Server offline</td></tr>']); }
+}
+
+function expiryBadge(d) {
+    if (d < 0)   return '<span class="badge b-rose">Expired</span>';
+    if (d <= 7)  return `<span class="badge b-rose">${d}d ⚠</span>`;
+    if (d <= 30) return `<span class="badge b-amber">${d}d</span>`;
+    return `<span class="badge b-green">${d}d</span>`;
+}
+
+// ─── Low Stock ───────────────────────────────────────────
+async function loadLowStock() {
+    setTbody('lowstock-body', ['<tr><td colspan="6" class="tc">Loading…</td></tr>']);
+    try {
+        const r = await fetchJSON(`${API}/medicines/status/low-stock`);
+        setTbody('lowstock-body', r?.data?.length
+            ? r.data.map(m => `<tr>
+                <td><strong>${esc(m.name)}</strong></td>
+                <td>${esc(m.category||'—')}</td>
+                <td><span class="badge ${m.quantity===0?'b-rose':'b-amber'}">${m.quantity} ${m.unit||''}</span></td>
+                <td>${m.reorder_level}</td>
+                <td><span class="badge b-cyan">📦 ${m.reorder_quantity}</span></td>
+                <td>${esc(m.supplier_name||'—')}</td></tr>`)
+            : ['<tr><td colspan="6" class="tc">✅ All adequately stocked</td></tr>']);
+    } catch { setTbody('lowstock-body', ['<tr><td colspan="6" class="tc">⚠ Server offline</td></tr>']); }
+}
+
+// ─── Search ──────────────────────────────────────────────
+function debounceSearch(q) {
+    clearTimeout(searchTimer);
+    if (q.length < 2) { setTbody('search-results-body', ['<tr><td colspan="8" class="tc">Type at least 2 characters…</td></tr>']); return; }
+    searchTimer = setTimeout(() => doSearch(q), 350);
+}
+
+async function doSearch(q) {
+    setTbody('search-results-body', ['<tr><td colspan="8" class="tc">Searching…</td></tr>']);
+    try {
+        const r = await fetchJSON(`${API}/search?q=${encodeURIComponent(q)}`);
+        setTbody('search-results-body', r?.data?.length
+            ? r.data.map(m => `<tr>
+                <td><strong>${esc(m.name)}</strong></td>
+                <td>${esc(m.generic_name||'—')}</td>
+                <td>${esc(m.category||'—')}</td>
+                <td style="font-family:monospace;font-size:.75rem">${esc(m.batch_number)}</td>
+                <td>${m.quantity} ${m.unit||''}</td>
+                <td>₹${parseFloat(m.price_per_unit).toFixed(2)}</td>
+                <td>${m.expiry_date}</td>
+                <td>${m.requires_prescription?'<span class="badge b-amber">Rx</span>':'<span class="badge b-green">OTC</span>'}</td></tr>`)
+            : [`<tr><td colspan="8" class="tc">No results for "<strong>${esc(q)}</strong>"</td></tr>`]);
+    } catch { setTbody('search-results-body', ['<tr><td colspan="8" class="tc">⚠ Server offline</td></tr>']); }
+}
+
+// ─── Patients ─────────────────────────────────────────────
+async function loadPatients() {
+    setTbody('patients-body', ['<tr><td colspan="8" class="tc">Loading…</td></tr>']);
+    try {
+        const r = await fetchJSON(`${API}/patients`);
+        allPatients = r?.data || [];
+        renderPatients(allPatients);
+    } catch { setTbody('patients-body', ['<tr><td colspan="8" class="tc">⚠ Server offline</td></tr>']); }
+}
+
+function renderPatients(pts) {
+    setTbody('patients-body', pts.length
+        ? pts.map(p => {
+            const conds = p.chronic_conditions
+                ? p.chronic_conditions.split(',').map(c => `<span class="badge b-indigo">${esc(c.trim())}</span>`).join(' ')
+                : '<span class="badge b-gray">None</span>';
+            return `<tr>
+                <td><strong>${esc(p.name)}</strong></td>
+                <td>${esc(p.phone||'—')}</td>
+                <td>${esc(p.email||'—')}</td>
+                <td>${p.date_of_birth||'—'}</td>
+                <td>${conds}</td>
+                <td>${p.total_purchases||0}</td>
+                <td>${p.last_visit||'—'}</td>
+                <td><div class="actions-cell">
+                    <button class="btn-tbl btn-edit" onclick="openEditPatient(${p.id})">✏ Edit</button>
+                    <button class="btn-tbl btn-del"  onclick="confirmDelete('patient',${p.id},'${esc(p.name)}')">🗑 Del</button>
+                </div></td></tr>`;
+        })
+        : ['<tr><td colspan="8" class="tc">No patients found</td></tr>']);
+}
+
+function filterPatientTable(q) {
+    const f = q.toLowerCase();
+    renderPatients(allPatients.filter(p =>
+        p.name.toLowerCase().includes(f) || (p.phone||'').includes(f) ||
+        (p.email||'').toLowerCase().includes(f) || (p.chronic_conditions||'').toLowerCase().includes(f)));
+}
+
+// ─── Add Patient ──────────────────────────────────────────
+async function addPatient(e) {
+    e.preventDefault();
+    const btn = document.getElementById('add-patient-btn');
+    btn.disabled = true; btn.textContent = 'Adding…';
+    setFeedback('patient-feedback', 'hidden', '');
+    const payload = { name: val('p-name'), phone: val('p-phone'), email: val('p-email'), date_of_birth: val('p-dob'), chronic_conditions: val('p-chronic') };
+    try {
+        const r = await postJSON(`${API}/patients`, payload);
+        if (r.success) { setFeedback('patient-feedback', 'success', `✅ "${payload.name}" added!`); document.getElementById('add-patient-form').reset(); showToast('Patient added!', 'success'); }
+        else throw new Error(r.error);
+    } catch(err) { setFeedback('patient-feedback', 'error', '❌ ' + err.message); }
+    finally { btn.disabled = false; btn.textContent = '👤 Add Patient'; }
+}
+
+// ─── Edit Patient Modal ───────────────────────────────────
+function openEditPatient(id) {
+    const p = allPatients.find(x => x.id === id);
+    if (!p) return;
+    setVal('ep-id', id); setVal('ep-name', p.name); setVal('ep-phone', p.phone||'');
+    setVal('ep-email', p.email||''); setVal('ep-dob', p.date_of_birth||'');
+    setVal('ep-chronic', p.chronic_conditions||'');
+    document.getElementById('edit-pat-modal').classList.remove('hidden');
+}
+
+async function savePatientEdit() {
+    const id = val('ep-id');
+    try {
+        const r = await fetch(`${API}/patients/${id}`, {
+            method:'PUT', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ name:val('ep-name'), phone:val('ep-phone'), email:val('ep-email'), date_of_birth:val('ep-dob'), chronic_conditions:val('ep-chronic') })
+        }).then(r => r.json());
+        if (r.success) { document.getElementById('edit-pat-modal').classList.add('hidden'); showToast('Patient updated!', 'success'); loadPatients(); }
+        else throw new Error(r.error);
+    } catch(e) { showToast(e.message, 'error'); }
+}
+
+// ─── Delete Confirm ──────────────────────────────────────
+function confirmDelete(type, id, name) {
+    document.getElementById('confirm-title').textContent = `Delete ${type === 'medicine' ? 'Medicine' : 'Patient'}?`;
+    document.getElementById('confirm-msg').textContent   = `"${name}" will be permanently removed.`;
+    document.getElementById('confirm-modal').classList.remove('hidden');
+    confirmCallback = async () => {
+        try {
+            const url = type === 'medicine' ? `${API}/medicines/${id}` : `${API}/patients/${id}`;
+            const r = await fetch(url, { method:'DELETE' }).then(r => r.json());
+            if (r.success) { showToast(`Deleted "${name}".`, 'success'); type === 'medicine' ? loadInventory() : loadPatients(); }
+            else throw new Error(r.error);
+        } catch(e) { showToast(e.message, 'error'); }
+    };
+    
+    // Ensure listener is cleanly attached once
+    const cy = document.getElementById('confirm-yes');
+    const newCy = cy.cloneNode(true);
+    cy.parentNode.replaceChild(newCy, cy);
+    newCy.addEventListener('click', () => { closeConfirm(); if (confirmCallback) confirmCallback(); });
+}
+function closeConfirm() { document.getElementById('confirm-modal').classList.add('hidden'); confirmCallback = null; }
+
+// ─── Reminders ───────────────────────────────────────────
+async function loadReminders() {
+    setTbody('reminders-body', ['<tr><td colspan="8" class="tc">Loading…</td></tr>']);
+    try {
+        const r = await fetchJSON(`${API}/reminders/all`);
+        setTbody('reminders-body', r?.data?.length
+            ? r.data.map(rm => `<tr>
+                <td><strong>${esc(rm.patient_name)}</strong></td>
+                <td>${esc(rm.phone||'—')}</td>
+                <td>${esc(rm.medicine_name)}</td>
+                <td>${esc(rm.category||'—')}</td>
+                <td>${rm.last_purchase_date||'—'}</td>
+                <td>${rm.next_refill_date||'—'}</td>
+                <td>${rm.days_overdue>0?`<span class="badge b-rose">⚠ ${rm.days_overdue}d</span>`:rm.days_overdue<-14?`<span class="badge b-green">On track</span>`:`<span class="badge b-amber">Due soon</span>`}</td>
+                <td><button class="btn-tbl btn-del" onclick="deleteReminder(${rm.id})">Remove</button></td></tr>`)
+            : ['<tr><td colspan="8" class="tc">No reminders set up</td></tr>']);
+    } catch { setTbody('reminders-body', ['<tr><td colspan="8" class="tc">⚠ Server offline</td></tr>']); }
+}
+
+async function deleteReminder(id) {
+    try { await fetch(`${API}/reminders/${id}`, {method:'DELETE'}); showToast('Reminder removed.', 'success'); loadReminders(); }
+    catch(e) { showToast(e.message, 'error'); }
+}
+
+async function populateRemindersForm() {
+    try {
+        const [pts, meds] = await Promise.all([fetchJSON(`${API}/patients`), fetchJSON(`${API}/medicines`)]);
+        const ps = document.getElementById('r-patient');
+        const ms = document.getElementById('r-medicine');
+        if (ps && pts?.data) ps.innerHTML = '<option value="">Select Patient…</option>' + pts.data.map(p => `<option value="${p.id}">${esc(p.name)}${p.phone?` — ${p.phone}`:''}</option>`).join('');
+        if (ms && meds?.data) ms.innerHTML = '<option value="">Select Medicine…</option>' + meds.data.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+    } catch(e) { console.error(e); }
+}
+
+async function addReminder(e) {
+    e.preventDefault();
+    const btn = document.getElementById('add-reminder-btn');
+    btn.disabled = true; btn.textContent = 'Adding…';
+    setFeedback('reminder-feedback', 'hidden', '');
+    try {
+        const r = await postJSON(`${API}/reminders`, { patient_id: +val('r-patient'), medicine_id: +val('r-medicine'), last_purchase_date: val('r-date'), supply_days: +val('r-supply') });
+        if (r.success) { setFeedback('reminder-feedback', 'success', '✅ Reminder set!'); document.getElementById('add-reminder-form').reset(); showToast('Reminder added!', 'success'); }
+        else throw new Error(r.error);
+    } catch(err) { setFeedback('reminder-feedback', 'error', '❌ ' + err.message); }
+    finally { btn.disabled = false; btn.textContent = '🔔 Set Reminder'; }
+}
+
+// ─── Chat ─────────────────────────────────────────────────
+function toggleChat() { document.getElementById('chat-widget').classList.toggle('hidden'); }
+
+async function sendMessage() {
+    const inp = document.getElementById('chat-input');
+    const msg = inp.value.trim();
+    if (!msg) return;
+    appendMsg(msg, 'user'); inp.value = '';
+    const typId = showTyping();
+    try {
+        const r = await postJSON(`${API}/chat`, { message: msg });
+        removeTyping(typId);
+        appendMsg(r.response || 'Sorry, no response.', 'bot');
+    } catch { removeTyping(typId); appendMsg('⚠ Cannot connect to server.', 'bot'); }
+}
+
+function sendQuickReply(t) { document.getElementById('chat-input').value = t; sendMessage(); }
+
+function appendMsg(text, sender) {
+    const c = document.getElementById('chat-messages');
+    const d = document.createElement('div');
+    d.className = `chat-msg ${sender}`;
+    const b = document.createElement('div');
+    b.className = 'msg-bubble';
+    b.innerHTML = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>');
+    d.appendChild(b); c.appendChild(d); c.scrollTop = c.scrollHeight;
+}
+
+function showTyping() {
+    const c = document.getElementById('chat-messages');
+    const id = 'typ' + Date.now();
+    const d = document.createElement('div');
+    d.className = 'chat-msg bot'; d.id = id;
+    d.innerHTML = '<div class="typing-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+    c.appendChild(d); c.scrollTop = c.scrollHeight; return id;
+}
+function removeTyping(id) { const el = document.getElementById(id); if (el) el.remove(); }
+
+// ─── Sell Medicine ────────────────────────────────────────
+let sellMedicineCache = [];
+
+async function initSellPage() {
+    // Load all medicines into datalist
+    try {
+        const r = await fetchJSON(`${API}/medicines`);
+        sellMedicineCache = r?.data || [];
+        const dl = document.getElementById('sell-med-list');
+        if (dl) dl.innerHTML = sellMedicineCache.map(m =>
+            `<option data-id="${m.id}" data-price="${m.price_per_unit}" data-qty="${m.quantity}" data-expiry="${m.expiry_date}" value="${m.name}${m.batch_number ? ' ['+m.batch_number+']' : ''}">`
+        ).join('');
+        // Load patients
+        const pr = await fetchJSON(`${API}/patients`);
+        const ps = document.getElementById('s-patient');
+        if (ps && pr?.data) {
+            ps.innerHTML = '<option value="">Walk-in customer</option>' +
+                pr.data.map(p => `<option value="${p.id}">${esc(p.name)}${p.phone ? ' — '+p.phone : ''}</option>`).join('');
+        }
+        loadTodaySales();
+    } catch(e) { console.error('initSellPage:', e); }
+}
+
+function onSellMedInput(typed) {
+    // Find exact or close match in cache
+    const match = sellMedicineCache.find(m =>
+        typed.startsWith(m.name) || m.name === typed
+    );
+    const preview = document.getElementById('sell-preview');
+    const inner   = document.getElementById('sell-preview-inner');
+    const hidId   = document.getElementById('s-med-id');
+    const priceEl = document.getElementById('s-price');
+
+    if (match) {
+        hidId.value   = match.id;
+        priceEl.value = parseFloat(match.price_per_unit).toFixed(2);
+        const d = match.days_until_expiry ?? Math.floor((new Date(match.expiry_date) - new Date()) / 86400000);
+        const expired = d < 0;
+        const lowStock = match.quantity <= match.reorder_level;
+        inner.innerHTML = `
+            <div class="sell-preview-grid">
+                <div><span class="sell-label">In Stock</span>
+                     <span class="sell-val ${match.quantity === 0 ? 'c-rose' : lowStock ? 'c-amber' : 'c-green'}">${match.quantity} ${match.unit||''}</span></div>
+                <div><span class="sell-label">Expiry</span>
+                     <span class="sell-val ${expired ? 'c-rose' : d <= 30 ? 'c-amber' : 'c-green'}">${match.expiry_date} ${expired ? '⛔ EXPIRED' : ''}</span></div>
+                <div><span class="sell-label">Category</span>
+                     <span class="sell-val">${esc(match.category||'—')}</span></div>
+                <div><span class="sell-label">Needs Rx</span>
+                     <span class="sell-val">${match.requires_prescription ? '⚕️ Yes' : 'No'}</span></div>
+            </div>
+            ${expired ? '<div class="sell-warn">⛔ This medicine has expired and cannot be sold.</div>' : ''}
+            ${!expired && lowStock ? '<div class="sell-warn warn-amber">⚠️ Low stock — only '+match.quantity+' units left.</div>' : ''}
+        `;
+        preview.style.display = 'block';
+        updateSellTotal();
+    } else {
+        hidId.value = '';
+        preview.style.display = 'none';
+        document.getElementById('sell-total-row').style.display = 'none';
+    }
+}
+
+function updateSellTotal() {
+    const qty   = parseFloat(document.getElementById('s-qty').value) || 0;
+    const price = parseFloat(document.getElementById('s-price').value) || 0;
+    const row   = document.getElementById('sell-total-row');
+    const val   = document.getElementById('sell-total-val');
+    if (qty > 0 && price > 0) {
+        row.style.display = 'flex';
+        val.textContent = '₹' + (qty * price).toFixed(2);
+    } else {
+        row.style.display = 'none';
+    }
+}
+
+async function recordSale(e) {
+    e.preventDefault();
+    const btn = document.getElementById('sell-btn');
+    const medId  = val('s-med-id');
+    const medName = val('s-med-name');
+    if (!medId) {
+        setFeedback('sell-feedback', 'error', '❌ Please select a valid medicine from the list.');
+        return;
+    }
+    btn.disabled = true; btn.textContent = 'Processing…';
+    setFeedback('sell-feedback', 'hidden', '');
+    const payload = {
+        medicine_id: +medId,
+        patient_id: val('s-patient') ? +val('s-patient') : null,
+        quantity_sold: +val('s-qty'),
+        price_per_unit: +val('s-price'),
+        sold_by: val('s-soldby') || 'Staff',
+        prescription_provided: document.getElementById('s-prescription')?.checked || false
+    };
+    try {
+        const r = await postJSON(`${API}/sales`, payload);
+        if (r.success) {
+            setFeedback('sell-feedback', 'success',
+                `✅ Sale recorded! ${payload.quantity_sold} × ${medName} — Total: ₹${(payload.quantity_sold * payload.price_per_unit).toFixed(2)}`);
+            showToast('Sale recorded! Inventory updated.', 'success');
+            // Refresh cache & today's sales
+            initSellPage();
+        } else throw new Error(r.error);
+    } catch(err) {
+        setFeedback('sell-feedback', 'error', '❌ ' + (err.message || 'Sale failed'));
+    } finally {
+        btn.disabled = false; btn.textContent = '🛒 Record Sale';
+    }
+}
+
+function resetSellForm() {
+    document.getElementById('sell-form').reset();
+    document.getElementById('s-med-id').value = '';
+    document.getElementById('sell-preview').style.display = 'none';
+    document.getElementById('sell-total-row').style.display = 'none';
+    setFeedback('sell-feedback', 'hidden', '');
+}
+
+async function loadTodaySales() {
+    setTbody('today-sales-body', ['<tr><td colspan="6" class="tc">Loading…</td></tr>']);
+    try {
+        const r = await fetchJSON(`${API}/sales/today`);
+        const sales = r?.data || [];
+        let total = 0;
+        setTbody('today-sales-body', sales.length
+            ? sales.map(s => {
+                total += parseFloat(s.total_price || 0);
+                const t = s.sale_time ? new Date(s.sale_time).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}) : '—';
+                return `<tr>
+                    <td><strong>${esc(s.medicine_name)}</strong></td>
+                    <td>${s.quantity_sold}</td>
+                    <td>₹${parseFloat(s.price_per_unit).toFixed(2)}</td>
+                    <td><strong>₹${parseFloat(s.total_price).toFixed(2)}</strong></td>
+                    <td>${esc(s.patient_name||'Walk-in')}</td>
+                    <td>${t}</td></tr>`;
+            })
+            : ['<tr><td colspan="6" class="tc muted">No sales today yet</td></tr>']);
+        setEl('today-revenue', '₹' + total.toFixed(2));
+    } catch { setTbody('today-sales-body', ['<tr><td colspan="6" class="tc">⚠ Could not load</td></tr>']); }
+}
+
+let _toastTimer = null;
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = `toast ${type}`;
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => { t.className = 'toast hidden'; }, 3200);
+}
+
+// ─── Helpers ─────────────────────────────────────────────
+async function fetchJSON(url) { return fetch(url).then(r => r.json()); }
+async function postJSON(url, data) { return fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) }).then(r => r.json()); }
+function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function setVal(id, v) { const el = document.getElementById(id); if (el) el.value = v ?? ''; }
+function setEl(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+function setTbody(id, rows) { const el = document.getElementById(id); if (el) el.innerHTML = rows.join(''); }
+function setFeedback(id, type, msg) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (type === 'hidden') { el.className = 'form-feedback hidden'; return; }
+    el.className = `form-feedback ${type}`; el.textContent = msg;
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─── Expose globals ───────────────────────────────────────
+Object.assign(window, {
+    showPage, toggleSidebar, toggleChat, sendMessage, sendQuickReply,
+    addMedicine, openEditMed, saveMedicineEdit, filterInventoryTable,
+    addPatient, openEditPatient, savePatientEdit, filterPatientTable,
+    confirmDelete, closeConfirm, loadExpiring, debounceSearch,
+    loadReminders, deleteReminder, addReminder, populateRemindersForm,
+    recordSale, resetSellForm, loadTodaySales, onSellMedInput, updateSellTotal
+});

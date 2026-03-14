@@ -1,0 +1,90 @@
+/* ===========================
+   NPIN — Gov Dashboard Extra (Phase 2)
+   Fraud alerts, fraud list manager
+   =========================== */
+
+/* Fraud Alert Cards */
+.fraud-alert-card {
+  background: white;
+  border: 1px solid rgba(255,61,61,0.2);
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 12px;
+  transition: var(--transition);
+  animation: slideInAlert 0.4s ease-out;
+}
+
+@keyframes slideInAlert {
+  from { opacity:0; transform:translateY(-10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.fraud-alert-card:hover { box-shadow: 0 4px 20px rgba(255,61,61,0.1); }
+
+.fac-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.fac-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+
+.fac-info { flex: 1; }
+.fac-title { font-size: 0.95rem; color: var(--text-primary); margin-bottom: 4px; }
+.fac-pharmacy { font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px; font-weight: 500; }
+.fac-meta { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px; }
+.fac-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  background: var(--off-white);
+  border-radius: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--light-gray);
+  margin-top: 6px;
+}
+
+.fac-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; align-items: flex-start; }
+
+.action-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--light-gray);
+  background: white;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.investigate-btn { border-color: var(--accent); color: var(--accent); }
+.investigate-btn:hover { background: var(--accent); color: white; }
+.resolve-btn { border-color: var(--success); color: var(--success); }
+.resolve-btn:hover { background: var(--success); color: white; }
+.dismiss-btn { border-color: var(--text-muted); color: var(--text-muted); }
+.dismiss-btn:hover { background: var(--light-gray); }
+.remove-btn { border-color: var(--danger); color: var(--danger); }
+.remove-btn:hover { background: var(--danger); color: white; }
+
+/* Fraud Add Form */
+.fraud-add-form {
+  background: rgba(255,61,61,0.03);
+  border: 1px dashed rgba(255,61,61,0.25);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  margin-bottom: 4px;
+}
+
+.faf-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .faf-grid { grid-template-columns: 1fr; }
+  .fac-header { flex-direction: column; }
+  .fac-actions { flex-direction: row; }
+}

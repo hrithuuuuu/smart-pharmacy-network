@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — NPIN National Pharmacy Intelligence Network</title>
+  <meta name="description" content="Login to NPIN — Government, Pharmacy, or Citizen portal."/>
+  <link rel="stylesheet" href="styles.css"/>
+  <link rel="stylesheet" href="login.css"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💊</text></svg>"/>
+</head>
+<body class="login-body">
+  <div class="login-bg">
+    <div class="login-orb orb-a"></div>
+    <div class="login-orb orb-b"></div>
+    <div class="login-grid"></div>
+  </div>
+
+  <header class="login-header">
+    <a href="index.html" class="navbar-brand">
+      <div class="brand-icon">💊</div>
+      <div class="brand-text">
+        <div class="brand-name">NPIN</div>
+        <div class="brand-sub">National Pharmacy Intelligence Network</div>
+      </div>
+    </a>
+    <a href="index.html" class="back-home">← Back to Home</a>
+  </header>
+
+  <main class="login-main">
+    <div class="login-intro">
+      <div class="section-label" style="color:var(--accent-light);text-align:center;">Secure Access</div>
+      <h2 style="color:white;text-align:center;margin-bottom:8px;">Select Your Portal</h2>
+      <p style="color:rgba(255,255,255,0.6);text-align:center;font-size:0.95rem;">Three secure portals — one unified network</p>
+    </div>
+
+    <div class="portals-grid three-portals">
+
+      <!-- ── Government Portal ── -->
+      <div class="portal-card gov-card" id="govCard">
+        <div class="portal-header">
+          <div class="portal-icon-wrap gov-icon">🏛️</div>
+          <div>
+            <h3 class="portal-title">Government / Admin</h3>
+            <p class="portal-subtitle">Ministry of Health &amp; Regulators</p>
+          </div>
+        </div>
+        <div class="portal-features">
+          <div class="pf-item">📡 Real-time sales monitoring</div>
+          <div class="pf-item">🦠 Disease trend analysis</div>
+          <div class="pf-item">🚨 Fraud medicine alerts</div>
+          <div class="pf-item">🗺️ Geographic analytics</div>
+        </div>
+        <form class="login-form" id="govForm" onsubmit="handleLogin(event,'gov')">
+          <div class="form-group">
+            <label for="govEmail">Official Email / Employee ID</label>
+            <input type="text" id="govEmail" placeholder="Enter official email" required autocomplete="off"/>
+            <span class="field-icon">📧</span>
+          </div>
+          <div class="form-group">
+            <label for="govPass">Password</label>
+            <input type="password" id="govPass" placeholder="Enter secure password" required/>
+            <span class="field-icon">🔒</span>
+            <button type="button" class="toggle-pass" onclick="togglePass('govPass',this)">👁️</button>
+          </div>
+          <div class="form-meta">
+            <label class="checkbox-label"><input type="checkbox"/> Remember device</label>
+            <a href="#" class="forgot-link">Forgot Password?</a>
+          </div>
+          <button type="submit" class="btn-login gov-btn" id="govSubmit">
+            <span class="btn-text">Access Government Dashboard</span>
+            <span class="btn-loader hidden">⏳</span>
+          </button>
+          <div class="demo-hint">
+            <span>🔑 Demo:</span> <code>admin@mohfw.gov.in</code> / <code>npin@2026</code>
+          </div>
+        </form>
+      </div>
+
+      <!-- ── Divider 1 ── -->
+      <div class="portal-divider">
+        <div class="divider-line"></div>
+        <div class="divider-or">OR</div>
+        <div class="divider-line"></div>
+      </div>
+
+      <!-- ── Pharmacy Portal ── -->
+      <div class="portal-card pharmacy-card" id="pharmacyCard">
+        <div class="portal-header">
+          <div class="portal-icon-wrap pharmacy-icon">🏪</div>
+          <div>
+            <h3 class="portal-title">Pharmacy / Retailer</h3>
+            <p class="portal-subtitle">Licensed pharmacy on NPIN network</p>
+          </div>
+        </div>
+        <div class="portal-features">
+          <div class="pf-item">📦 Manage medicine inventory</div>
+          <div class="pf-item">🧾 Record billing & sales</div>
+          <div class="pf-item">📊 Track stock levels</div>
+          <div class="pf-item">🔗 Sync to gov portal</div>
+        </div>
+        <form class="login-form" id="pharmacyForm" onsubmit="handleLogin(event,'pharmacy')">
+          <div class="form-group">
+            <label for="pharmacyEmail">Pharmacy Email / License ID</label>
+            <input type="text" id="pharmacyEmail" placeholder="Enter pharmacy email" required autocomplete="off"/>
+            <span class="field-icon">🏪</span>
+          </div>
+          <div class="form-group">
+            <label for="pharmacyPass">Password</label>
+            <input type="password" id="pharmacyPass" placeholder="Enter password" required/>
+            <span class="field-icon">🔒</span>
+            <button type="button" class="toggle-pass" onclick="togglePass('pharmacyPass',this)">👁️</button>
+          </div>
+          <div class="form-meta">
+            <label class="checkbox-label"><input type="checkbox"/> Stay logged in</label>
+            <a href="#" class="forgot-link">Reset Password</a>
+          </div>
+          <button type="submit" class="btn-login pharmacy-btn" id="pharmacySubmit">
+            <span class="btn-text">Access Pharmacy Portal</span>
+            <span class="btn-loader hidden">⏳</span>
+          </button>
+          <div class="demo-hint">
+            <span>🔑 Demo:</span> <code>rx001@medplus.in</code> / <code>pharma@2026</code>
+          </div>
+        </form>
+      </div>
+
+      <!-- ── Divider 2 ── -->
+      <div class="portal-divider">
+        <div class="divider-line"></div>
+        <div class="divider-or">OR</div>
+        <div class="divider-line"></div>
+      </div>
+
+      <!-- ── Citizen Portal ── -->
+      <div class="portal-card citizen-card" id="citizenCard">
+        <div class="portal-header">
+          <div class="portal-icon-wrap citizen-icon">👤</div>
+          <div>
+            <h3 class="portal-title">Citizen / Public</h3>
+            <p class="portal-subtitle">Find medicines near you</p>
+          </div>
+        </div>
+        <div class="portal-features">
+          <div class="pf-item">🔍 Search any medicine</div>
+          <div class="pf-item">📍 Locate nearby pharmacies</div>
+          <div class="pf-item">📱 Real-time stock availability</div>
+          <div class="pf-item">ℹ️ Medicine safety info</div>
+        </div>
+        <form class="login-form" id="citizenForm" onsubmit="handleLogin(event,'citizen')">
+          <div class="form-group">
+            <label for="citizenEmail">Mobile Number / Email</label>
+            <input type="text" id="citizenEmail" placeholder="Enter mobile or email" required autocomplete="off"/>
+            <span class="field-icon">📱</span>
+          </div>
+          <div class="form-group">
+            <label for="citizenPass">Password / OTP</label>
+            <input type="password" id="citizenPass" placeholder="Enter password or OTP" required/>
+            <span class="field-icon">🔒</span>
+            <button type="button" class="toggle-pass" onclick="togglePass('citizenPass',this)">👁️</button>
+          </div>
+          <div class="form-meta">
+            <label class="checkbox-label"><input type="checkbox"/> Stay logged in</label>
+            <a href="#" class="forgot-link">Get OTP</a>
+          </div>
+          <button type="submit" class="btn-login citizen-btn" id="citizenSubmit">
+            <span class="btn-text">Access Citizen Portal</span>
+            <span class="btn-loader hidden">⏳</span>
+          </button>
+          <p class="signup-text">New? <a href="#">Register with Aadhaar</a></p>
+          <div class="demo-hint">
+            <span>🔑 Demo:</span> <code>9876543210</code> / <code>citizen123</code>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </main>
+
+  <footer class="login-footer">
+    <p>© 2026 NPIN — Government of India | <a href="#">Privacy Policy</a> | <a href="#">Terms</a> | <a href="#">Help</a></p>
+    <div class="footer-badges">
+      <span class="footer-badge">🔒 256-bit SSL</span>
+      <span class="footer-badge">NIC Hosted</span>
+      <span class="footer-badge">CERT-In</span>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+  <script src="login.js"></script>
+</body>
+</html>

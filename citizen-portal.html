@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Find Medicines Near You — NPIN Citizen Portal</title>
+  <meta name="description" content="Search for any medicine and locate nearby pharmacies with real-time stock info on the NPIN Citizen Portal."/>
+  <link rel="stylesheet" href="styles.css"/>
+  <link rel="stylesheet" href="citizen-portal.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>"/>
+</head>
+<body class="citizen-body">
+
+  <!-- Navbar -->
+  <nav class="citizen-nav">
+    <div class="cn-inner">
+      <a href="index.html" class="navbar-brand">
+        <div class="brand-icon">💊</div>
+        <div class="brand-text">
+          <div class="brand-name">NPIN</div>
+          <div class="brand-sub">Citizen Portal</div>
+        </div>
+      </a>
+      <div class="cn-actions">
+        <a href="login.html?role=citizen" class="cn-link">My Account</a>
+        <a href="login.html?role=gov" class="cn-link">Gov Portal</a>
+        <button class="btn btn-primary btn-sm" onclick="getLocation()">📍 Use My Location</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Search -->
+  <section class="citizen-hero">
+    <div class="ch-bg">
+      <div class="ch-orb a"></div>
+      <div class="ch-orb b"></div>
+    </div>
+    <div class="ch-content">
+      <div class="ch-badge"><span class="badge-dot"></span>Real-Time Pharmacy Network</div>
+      <h1 class="ch-title">Find Your Medicine<br/><span class="gradient-text">Near You, Right Now</span></h1>
+      <p class="ch-desc">Search from 4,89,000+ medicines across 1,21,000+ connected pharmacies. Get real-time stock availability near your location.</p>
+
+      <div class="search-card">
+        <div class="search-main">
+          <div class="search-field">
+            <span class="sf-icon">💊</span>
+            <input type="text" id="medicineSearch" placeholder="Search medicine name, brand, or composition..."
+              oninput="handleSearchInput(this.value)" onkeydown="if(event.key==='Enter')searchMedicines()" autocomplete="off"/>
+            <div class="autocomplete-dropdown" id="autocomplete"></div>
+          </div>
+          <div class="search-field location-field">
+            <span class="sf-icon">📍</span>
+            <input type="text" id="locationInput" placeholder="City, district or pincode" value="New Delhi"/>
+          </div>
+          <button class="btn btn-primary search-btn" onclick="searchMedicines()">🔍 Find Medicines</button>
+        </div>
+        <div class="search-quick">
+          <span class="sq-label">Popular:</span>
+          <button class="sq-tag" onclick="quickSearch('Paracetamol')">Paracetamol</button>
+          <button class="sq-tag" onclick="quickSearch('Metformin')">Metformin</button>
+          <button class="sq-tag" onclick="quickSearch('Cetirizine')">Cetirizine</button>
+          <button class="sq-tag" onclick="quickSearch('Azithromycin')">Azithromycin</button>
+          <button class="sq-tag" onclick="quickSearch('Insulin')">Insulin</button>
+        </div>
+      </div>
+
+      <div class="ch-trust">
+        <div class="ct-item">✅ Verified Pharmacies Only</div>
+        <div class="ct-item">🔴 Live Stock Updates</div>
+        <div class="ct-item">🔒 Secure & Private</div>
+        <div class="ct-item">🇮🇳 Government Verified</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Results Section -->
+  <section class="results-section" id="resultsSection">
+    <div class="results-container">
+
+      <!-- Left: Pharmacy List -->
+      <div class="results-panel">
+        <div class="results-header" id="resultsHeader" style="display:none">
+          <div>
+            <h2 class="results-title" id="resultsTitle">Pharmacies with Paracetamol</h2>
+            <p class="results-sub" id="resultsSub">Showing results near New Delhi</p>
+          </div>
+          <div class="results-sort">
+            <select id="sortSelect" onchange="sortResults(this.value)">
+              <option value="distance">Sort: Nearest</option>
+              <option value="stock">Sort: Most Stock</option>
+              <option value="open">Sort: Open Now</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="result-filters" id="resultFilters" style="display:none">
+          <button class="rf-btn active" onclick="filterResults('all',this)">All</button>
+          <button class="rf-btn" onclick="filterResults('open',this)">Open Now</button>
+          <button class="rf-btn" onclick="filterResults('24h',this)">24/7</button>
+          <button class="rf-btn" onclick="filterResults('stock',this)">In Stock</button>
+        </div>
+
+        <div class="pharmacy-list" id="pharmacyList">
+          <div class="empty-state" id="emptyState">
+            <div class="es-icon">🔍</div>
+            <h3>Search for a Medicine</h3>
+            <p>Enter a medicine name above to find nearby pharmacies with real-time stock information.</p>
+            <div class="es-stats">
+              <div class="es-stat"><strong>1,21,847</strong><span>Pharmacies</span></div>
+              <div class="es-stat"><strong>4,89,200</strong><span>Medicines</span></div>
+              <div class="es-stat"><strong>36</strong><span>States</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Map -->
+      <div class="map-panel">
+        <div class="map-header">
+          <h3>🗺️ Pharmacy Map</h3>
+          <div class="map-controls">
+            <button class="mc-btn" onclick="getLocation()" title="Use my location">📍</button>
+            <button class="mc-btn" onclick="citizenMap.setView([28.644, 77.216], 12)" title="Reset view">🔄</button>
+          </div>
+        </div>
+        <div id="citizenMap" style="height:calc(100vh - 240px);min-height:450px;"></div>
+        <div class="map-legend">
+          <div class="ml-item"><span class="ml-dot green"></span>In Stock</div>
+          <div class="ml-item"><span class="ml-dot orange"></span>Low Stock</div>
+          <div class="ml-item"><span class="ml-dot gray"></span>Out of Stock</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Medicine Info Modal -->
+  <div class="modal-overlay" id="medicineModal" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Safety Advisory Banner -->
+  <div class="safety-banner" id="safetyBanner">
+    <div class="sb-content">
+      <span class="sb-icon">🛡️</span>
+      <strong>Safety Advisory:</strong> Always verify medicine authenticity. Check for NPIN QR code on packaging. Do not purchase from unlisted pharmacies.
+    </div>
+    <button class="sb-close" onclick="document.getElementById('safetyBanner').style.display='none'">✕</button>
+  </div>
+
+  <!-- Footer -->
+  <footer class="citizen-footer">
+    <div class="container">
+      <div class="cf-grid">
+        <div>
+          <div class="navbar-brand" style="margin-bottom:12px">
+            <div class="brand-icon">💊</div>
+            <div class="brand-text"><div class="brand-name">NPIN</div><div class="brand-sub">National Pharmacy Intelligence Network</div></div>
+          </div>
+          <p style="font-size:0.85rem;color:rgba(255,255,255,0.5)">Government of India — Ministry of Health & Family Welfare</p>
+        </div>
+        <div>
+          <div class="footer-title">Quick Links</div>
+          <ul class="footer-links"><li><a href="index.html">Home</a></li><li><a href="login.html">Login</a></li><li><a href="#">Help Center</a></li><li><a href="#">Medicine Safety</a></li></ul>
+        </div>
+        <div>
+          <div class="footer-title">Helpline</div>
+          <ul class="footer-links"><li><a href="#">📞 1800-11-4477</a></li><li><a href="#">📧 help@npin.gov.in</a></li><li><a href="#">WhatsApp Helpline</a></li></ul>
+        </div>
+      </div>
+      <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:20px;text-align:center;font-size:0.8rem;color:rgba(255,255,255,0.3)">
+        © 2026 NPIN — Government of India | Privacy Policy | Terms of Use
+      </div>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+  <script src="citizen-portal.js"></script>
+</body>
+</html>

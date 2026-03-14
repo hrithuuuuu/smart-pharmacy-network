@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Government Dashboard — NPIN</title>
+  <meta name="description" content="NPIN Government Analytics Dashboard — real-time pharmacy monitoring, disease trends, fraud detection."/>
+  <link rel="stylesheet" href="styles.css"/>
+  <link rel="stylesheet" href="gov-dashboard.css"/>
+  <link rel="stylesheet" href="gov-dashboard-extra.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛️</text></svg>"/>
+</head>
+<body class="dashboard-body">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">💊</div>
+      <div class="brand-text">
+        <div class="brand-name">NPIN</div>
+        <div class="brand-sub">Gov Dashboard</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="#overview" class="nav-item active" onclick="setActive(this,'overview')">
+        <span class="nav-icon">📊</span> Overview
+      </a>
+      <a href="#medicine-sales" class="nav-item" onclick="setActive(this,'medicine-sales')">
+        <span class="nav-icon">💊</span> Medicine Sales
+      </a>
+      <a href="#disease-trends" class="nav-item" onclick="setActive(this,'disease-trends')">
+        <span class="nav-icon">🦠</span> Disease Trends
+      </a>
+      <a href="#fraud-detection" class="nav-item" onclick="setActive(this,'fraud-detection')">
+        <span class="nav-icon">🚨</span> Fraud Detection
+        <span class="nav-badge danger">3</span>
+      </a>
+      <div class="nav-section-label">Analytics</div>
+      <a href="#demographics" class="nav-item" onclick="setActive(this,'demographics')">
+        <span class="nav-icon">👥</span> Demographics
+      </a>
+      <a href="#geography" class="nav-item" onclick="setActive(this,'geography')">
+        <span class="nav-icon">🗺️</span> Geo Analytics
+      </a>
+      <div class="nav-section-label">Admin</div>
+      <a href="#pharmacy-network" class="nav-item" onclick="setActive(this,'pharmacy-network')">
+        <span class="nav-icon">🏪</span> Pharmacy Network
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">⚙️</span> Settings
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">DM</div>
+        <div>
+          <div class="user-name">Dr. Meera Singh</div>
+          <div class="user-role">Deputy Secretary, MoHFW</div>
+        </div>
+      </div>
+      <a href="login.html" class="logout-btn" title="Logout">⬅ Logout</a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="dash-main">
+    <!-- Top Header -->
+    <header class="dash-header">
+      <div class="dash-header-left">
+        <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+        <div>
+          <h1 class="dash-title">Government Intelligence Dashboard</h1>
+          <p class="dash-subtitle">National Pharmacy Intelligence Network — Live Analytics</p>
+        </div>
+      </div>
+      <div class="dash-header-right">
+        <div class="header-search">
+          <input type="text" placeholder="Search state, medicine, pharmacy..."/>
+          <span>🔍</span>
+        </div>
+        <div class="header-alert-btn" onclick="toggleAlerts()">
+          🔔 <span class="alert-count" id="alertCountBadge">3</span>
+        </div>
+        <div class="header-live"><span class="live-dot"></span> LIVE</div>
+        <div class="header-time" id="dashTime"></div>
+      </div>
+    </header>
+
+    <!-- Alerts Panel -->
+    <div class="alerts-panel" id="alertsPanel">
+      <div class="alert-panel-header">⚡ Active Alerts <button onclick="toggleAlerts()">✕</button></div>
+      <div class="alert-panel-item danger">🚨 <strong>Fraud Alert:</strong> Suspicious sales volume at 2 outlets in Lucknow, UP. Investigation initiated.</div>
+      <div class="alert-panel-item warning">⚠️ <strong>Disease Surge:</strong> Flu medicine sales up 340% in Maharashtra. Health bulletin issued.</div>
+      <div class="alert-panel-item warning">⚠️ <strong>Stock Alert:</strong> Critical shortage of Metformin 500mg in 3 districts, Bihar.</div>
+    </div>
+
+    <div class="dash-content">
+      <!-- ── OVERVIEW ── -->
+      <section id="overview">
+        <div class="section-header">
+          <h2 class="dash-section-title">Overview</h2>
+          <div class="date-badge">📅 March 2026</div>
+        </div>
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card blue">
+            <div class="kpi-icon">🏪</div>
+            <div class="kpi-val" id="kpi1">1,21,847</div>
+            <div class="kpi-label">Pharmacies Online</div>
+            <div class="kpi-trend up">↑ 1.2% this week</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-icon">💊</div>
+            <div class="kpi-val" id="kpi2">4,89,200</div>
+            <div class="kpi-label">Medicines Tracked</div>
+            <div class="kpi-trend up">↑ 230 added today</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-icon">🚨</div>
+            <div class="kpi-val" id="kpi3">3</div>
+            <div class="kpi-label">Active Alerts</div>
+            <div class="kpi-trend down">↑ 1 new today</div>
+          </div>
+          <div class="kpi-card purple">
+            <div class="kpi-icon">🛡️</div>
+            <div class="kpi-val" id="kpi4">12,408</div>
+            <div class="kpi-label">Frauds Prevented</div>
+            <div class="kpi-trend up">↑ 3 this week</div>
+          </div>
+          <div class="kpi-card teal">
+            <div class="kpi-icon">👥</div>
+            <div class="kpi-val" id="kpi5">47.8L</div>
+            <div class="kpi-label">Citizens Served</div>
+            <div class="kpi-trend up">↑ 8,200 today</div>
+          </div>
+          <div class="kpi-card red">
+            <div class="kpi-icon">📦</div>
+            <div class="kpi-val" id="kpi6">87</div>
+            <div class="kpi-label">Stock Shortage Zones</div>
+            <div class="kpi-trend down">↑ 12 this month</div>
+          </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="chart-row">
+          <div class="chart-card wide">
+            <div class="chart-card-header">
+              <h3>National Medicine Sales Trend</h3>
+              <div class="chart-filters">
+                <button class="cf-btn active">30D</button>
+                <button class="cf-btn">90D</button>
+                <button class="cf-btn">1Y</button>
+              </div>
+            </div>
+            <canvas id="salesLineChart" height="90"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header"><h3>Top Medicine Categories</h3></div>
+            <canvas id="categoryPieChart" height="200"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── MEDICINE SALES ── -->
+      <section id="medicine-sales">
+        <div class="section-header">
+          <h2 class="dash-section-title">Medicine Sales Monitor</h2>
+          <div class="date-badge">🔴 Real-Time</div>
+        </div>
+        <div class="chart-row">
+          <div class="chart-card wide">
+            <div class="chart-card-header">
+              <h3>State-wise Sales Volume (Top 10 States)</h3>
+            </div>
+            <canvas id="stateBarChart" height="100"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header"><h3>Sales by Time of Day</h3></div>
+            <canvas id="timeChart" height="200"></canvas>
+          </div>
+        </div>
+        <!-- Live Feed Table -->
+        <div class="chart-card" style="margin-top:20px;">
+          <div class="chart-card-header">
+            <h3>🔴 Live Sales Feed</h3>
+            <span style="font-size:0.8rem;color:var(--text-muted)">Auto-refreshing every 5s</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="salesTable">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Pharmacy</th>
+                  <th>State</th>
+                  <th>Medicine</th>
+                  <th>Qty</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="salesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── DISEASE TRENDS ── -->
+      <section id="disease-trends">
+        <div class="section-header">
+          <h2 class="dash-section-title">Disease Trend Analysis</h2>
+          <div class="date-badge">🤖 AI-Powered</div>
+        </div>
+        <div class="disease-alert-box">
+          <div class="disease-alert-icon">⚠️</div>
+          <div>
+            <strong>Active Outbreak Warning — Influenza (H3N2)</strong><br/>
+            <span style="font-size:0.85rem;color:var(--text-secondary)">Flu medicine sales ↑ 340% in Maharashtra over the last 7 days. AI model predicts spread to neighbouring Karnataka and Goa within 10 days. Health bulletin issued to state authorities.</span>
+          </div>
+          <div class="badge badge-danger">HIGH RISK</div>
+        </div>
+        <div class="chart-row">
+          <div class="chart-card wide">
+            <div class="chart-card-header"><h3>Disease Indicator — Flu Medicine Demand vs. Cases Reported</h3></div>
+            <canvas id="diseaseChart" height="90"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header"><h3>Disease Watch List</h3></div>
+            <div class="disease-list" id="diseaseList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── FRAUD DETECTION ── -->
+      <section id="fraud-detection">
+        <div class="section-header">
+          <h2 class="dash-section-title">Fraud Medicine Detection</h2>
+          <div class="badge badge-danger" id="alertCountBadgeSection">Live Alerts</div>
+        </div>
+
+        <!-- Live Fraud Alerts from Supabase -->
+        <div class="chart-card" style="margin-bottom:20px;">
+          <div class="chart-card-header">
+            <h3>🚨 Live Fraud Alerts <span style="font-size:0.78rem;color:var(--text-muted);font-weight:400">(Auto-detected when pharmacy sells a listed medicine)</span></h3>
+            <button class="btn btn-outline-primary btn-sm" onclick="loadFraudAlerts()">🔄 Refresh</button>
+          </div>
+          <div id="fraudAlertsContainer">
+            <p style="color:var(--text-muted);padding:12px 0">Loading fraud alerts...</p>
+          </div>
+        </div>
+
+        <!-- Government Fraud Medicine List Manager -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>📋 Government Fraud Medicine List <span style="font-size:0.78rem;color:var(--text-muted);font-weight:400">(Add medicines here to monitor all pharmacies)</span></h3>
+          </div>
+
+          <!-- Add new fraud medicine form -->
+          <div class="fraud-add-form" id="fraudAddForm">
+            <div class="faf-grid">
+              <div>
+                <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Medicine Name *</label>
+                <input type="text" id="newFraudName" placeholder="e.g. Fake Paracip 500" style="width:100%;padding:9px 12px;border:1px solid var(--light-gray);border-radius:8px;font-family:Inter,sans-serif;font-size:0.88rem;outline:none"/>
+              </div>
+              <div>
+                <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Brand Name</label>
+                <input type="text" id="newFraudBrand" placeholder="e.g. Paracip" style="width:100%;padding:9px 12px;border:1px solid var(--light-gray);border-radius:8px;font-family:Inter,sans-serif;font-size:0.88rem;outline:none"/>
+              </div>
+              <div style="grid-column:1/-1">
+                <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px">Reason / Details *</label>
+                <input type="text" id="newFraudReason" placeholder="e.g. No valid license, CDSCO recall order #..." style="width:100%;padding:9px 12px;border:1px solid var(--light-gray);border-radius:8px;font-family:Inter,sans-serif;font-size:0.88rem;outline:none"/>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:12px">
+              <button class="btn btn-primary btn-sm" onclick="addFraudMedicine()">🚫 Add to Fraud List</button>
+              <span id="fraudAddMsg" style="font-size:0.85rem"></span>
+            </div>
+          </div>
+
+          <!-- Fraud Medicine Table -->
+          <div class="table-wrap" style="margin-top:16px">
+            <table class="data-table">
+              <thead>
+                <tr><th>Medicine Name</th><th>Brand</th><th>Reason</th><th>Added On</th><th>Action</th></tr>
+              </thead>
+              <tbody id="fraudMedicineTable">
+                <tr><td colspan="5" style="text-align:center;padding:16px;color:var(--text-muted)">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── DEMOGRAPHICS ── -->
+      <section id="demographics">
+        <div class="section-header">
+          <h2 class="dash-section-title">Age-Based Health Analytics</h2>
+          <div class="date-badge">📈 Trend Insight</div>
+        </div>
+        <div class="insight-box">
+          <strong>⚠️ Key Insight:</strong> Diabetes-related medicine purchases among 18–35 age group have increased by <strong style="color:var(--danger)">28%</strong> over the past year, indicating rising early-onset diabetes across urban India.
+        </div>
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-card-header"><h3>Medicine Consumption by Age Group</h3></div>
+            <canvas id="ageChart" height="220"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header"><h3>Chronic Disease Medicine Trends</h3></div>
+            <canvas id="chronicChart" height="220"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-header"><h3>Gender Distribution</h3></div>
+            <canvas id="genderChart" height="220"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── GEO ANALYTICS ── -->
+      <section id="geography">
+        <div class="section-header">
+          <h2 class="dash-section-title">Geographic Health Analytics</h2>
+          <div class="date-badge">🗺️ Live Map</div>
+        </div>
+        <div class="map-layout">
+          <div class="chart-card map-card">
+            <div class="chart-card-header"><h3>India Pharmacy & Health Heatmap</h3></div>
+            <div id="govMap" style="height:460px;border-radius:12px;overflow:hidden;"></div>
+          </div>
+          <div class="map-sidebar">
+            <div class="chart-card">
+              <div class="chart-card-header"><h3>State Rankings</h3></div>
+              <div class="state-ranking" id="stateRanking"></div>
+            </div>
+            <div class="chart-card" style="margin-top:16px;">
+              <div class="chart-card-header"><h3>Map Legend</h3></div>
+              <div class="map-legend-list">
+                <div class="leg-item"><span class="leg-dot" style="background:#0066ff"></span>High Pharmacy Density</div>
+                <div class="leg-item"><span class="leg-dot" style="background:#ff9800"></span>Disease Outbreak Zone</div>
+                <div class="leg-item"><span class="leg-dot" style="background:#ff3d3d"></span>Fraud Alert</div>
+                <div class="leg-item"><span class="leg-dot" style="background:#00c853"></span>Medicine Available</div>
+                <div class="leg-item"><span class="leg-dot" style="background:#9e9e9e"></span>Low Coverage Zone</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PHARMACY NETWORK ── -->
+      <section id="pharmacy-network">
+        <div class="section-header">
+          <h2 class="dash-section-title">Pharmacy Network Management</h2>
+          <div class="date-badge">🏪 1,21,847 Connected</div>
+        </div>
+        <div class="network-controls">
+          <input type="text" id="pharmacySearch" placeholder="🔍 Search pharmacy, city, state..." oninput="filterPharmacies(this.value)"/>
+          <select id="statusFilter" onchange="filterPharmacies()">
+            <option value="">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Flagged">Flagged</option>
+            <option value="Suspended">Suspended</option>
+          </select>
+          <button class="btn btn-primary btn-sm">+ Add Pharmacy</button>
+          <button class="btn btn-outline-primary btn-sm">📄 Export CSV</button>
+        </div>
+        <div class="chart-card" style="margin-top:16px;">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th><th>Pharmacy Name</th><th>City</th><th>State</th>
+                  <th>Medicines</th><th>Status</th><th>Last Sync</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="pharmacyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- end dash-content -->
+  </div><!-- end dash-main -->
+
+  <script src="gov-dashboard.js"></script>
+</body>
+</html>

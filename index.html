@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NPIN — National Pharmacy Intelligence Network | India</title>
+  <meta name="description" content="National Pharmacy Intelligence Network — connecting all pharmacies across India to monitor medicine sales, detect health trends, prevent fraud, and help citizens locate medicines." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="index.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💊</text></svg>" />
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar" id="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="navbar-brand">
+        <div class="brand-icon">💊</div>
+        <div class="brand-text">
+          <div class="brand-name">NPIN</div>
+          <div class="brand-sub">National Pharmacy Intelligence Network</div>
+        </div>
+      </a>
+      <ul class="navbar-links" id="navLinks">
+        <li><a href="#about">About</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#stats">Network</a></li>
+        <li><a href="login.html" class="btn-nav-login">Login Portal →</a></li>
+      </ul>
+      <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="hero">
+    <div class="hero-bg">
+      <div class="hero-grid"></div>
+      <div class="hero-orb orb-1"></div>
+      <div class="hero-orb orb-2"></div>
+      <div class="hero-orb orb-3"></div>
+    </div>
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Government of India — Ministry of Health &amp; Family Welfare
+      </div>
+      <h1 class="hero-title">
+        National Pharmacy<br />
+        <span class="gradient-text">Intelligence Network</span>
+      </h1>
+      <p class="hero-desc">
+        A unified digital platform connecting <strong>1,20,000+ pharmacies</strong> across India — 
+        enabling real-time medicine monitoring, AI-driven health trend analysis, 
+        fraud detection, and citizen-centric medicine access.
+      </p>
+      <div class="hero-cta">
+        <a href="login.html?role=gov" class="btn btn-primary btn-lg">
+          🏛️ Government Portal
+        </a>
+        <a href="login.html?role=citizen" class="btn btn-secondary btn-lg">
+          🔍 Find Medicines
+        </a>
+      </div>
+      <div class="hero-trust">
+        <div class="trust-item"><span class="trust-dot green"></span>System Online &amp; Secure</div>
+        <div class="trust-item"><span class="trust-dot blue"></span>ISO 27001 Certified</div>
+        <div class="trust-item"><span class="trust-dot orange"></span>CERT-In Compliant</div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="dashboard-preview">
+        <div class="preview-header">
+          <div class="preview-dots">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green-dot"></span>
+          </div>
+          <span class="preview-title">NPIN Analytics Dashboard</span>
+          <span class="preview-live"><span class="live-dot"></span>LIVE</span>
+        </div>
+        <div class="preview-body">
+          <div class="preview-stats">
+            <div class="pstat"><div class="pstat-val" id="p1">1,21,847</div><div class="pstat-lbl">Pharmacies Active</div></div>
+            <div class="pstat"><div class="pstat-val" id="p2">36</div><div class="pstat-lbl">States Connected</div></div>
+            <div class="pstat"><div class="pstat-val" id="p3">4,89,200</div><div class="pstat-lbl">Medicines Tracked</div></div>
+          </div>
+          <div class="preview-chart">
+            <div class="chart-label">Medicine Sales — Past 30 Days</div>
+            <div class="chart-bars">
+              <div class="bar" style="height:45%"><span>Apr</span></div>
+              <div class="bar" style="height:60%"><span>May</span></div>
+              <div class="bar" style="height:52%"><span>Jun</span></div>
+              <div class="bar" style="height:80%"><span>Jul</span></div>
+              <div class="bar" style="height:65%"><span>Aug</span></div>
+              <div class="bar active" style="height:90%"><span>Sep</span></div>
+              <div class="bar" style="height:70%"><span>Oct</span></div>
+            </div>
+          </div>
+          <div class="preview-alerts">
+            <div class="alert-item alert-warn">⚠️ Flu medicine surge detected — Maharashtra</div>
+            <div class="alert-item alert-info">📍 3 new pharmacies joined — Rajasthan</div>
+            <div class="alert-item alert-danger">🚨 Fraud pattern flagged — UP (2 outlets)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats bar -->
+  <section class="stats-bar" id="stats">
+    <div class="container-wide">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🏪</div>
+          <div class="stat-num" data-target="121847">0</div>
+          <div class="stat-label">Pharmacies Connected</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💊</div>
+          <div class="stat-num" data-target="489200">0</div>
+          <div class="stat-label">Medicines Indexed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🗺️</div>
+          <div class="stat-num" data-target="36">0</div>
+          <div class="stat-label">States &amp; UTs Covered</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🛡️</div>
+          <div class="stat-num" data-target="12408">0</div>
+          <div class="stat-label">Frauds Prevented</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-num" data-target="4780000">0</div>
+          <div class="stat-label">Citizens Served</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="about-section" id="about">
+    <div class="container">
+      <div class="about-grid">
+        <div class="about-text">
+          <div class="section-label">About NPIN</div>
+          <h2 class="section-title">India's Digital Backbone for Pharmacy Intelligence</h2>
+          <p>The National Pharmacy Intelligence Network (NPIN) is a flagship initiative of the Ministry of Health & Family Welfare, connecting every licensed pharmacy in India into one transparent, AI-powered digital ecosystem.</p>
+          <p style="margin-top:16px;">By harnessing real-time medicine sales data, NPIN enables the government to proactively detect disease outbreaks, identify counterfeit medicines, understand population health patterns, and ensure no citizen goes without critical medication.</p>
+          <div class="about-pillars">
+            <div class="pillar">
+              <div class="pillar-icon">🛡️</div>
+              <div><strong>Safe Medicines</strong><br /><small>AI fraud detection stops counterfeits before they reach patients</small></div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-icon">📊</div>
+              <div><strong>Smart Analytics</strong><br /><small>Disease trend analysis from real-time medicine demand signals</small></div>
+            </div>
+            <div class="pillar">
+              <div class="pillar-icon">🌐</div>
+              <div><strong>Universal Access</strong><br /><small>Every citizen can locate needed medicines in nearby pharmacies</small></div>
+            </div>
+          </div>
+          <a href="login.html" class="btn btn-outline-primary" style="margin-top:24px;">Access the Platform →</a>
+        </div>
+        <div class="about-image-area">
+          <div class="india-card">
+            <div class="india-header">🗺️ India Pharmacy Network</div>
+            <div class="india-map-visual">
+              <div class="map-dot" style="top:20%;left:30%;" title="Punjab"><span class="map-tooltip">Punjab: 4,820</span></div>
+              <div class="map-dot" style="top:30%;left:45%;" title="Delhi"><span class="map-tooltip">Delhi: 8,210</span></div>
+              <div class="map-dot" style="top:22%;left:60%;" title="UP"><span class="map-tooltip">Uttar Pradesh: 18,340</span></div>
+              <div class="map-dot pulse" style="top:45%;left:22%;" title="Rajasthan"><span class="map-tooltip">Rajasthan: 9,650</span></div>
+              <div class="map-dot pulse" style="top:55%;left:55%;" title="Maharashtra"><span class="map-tooltip">Maharashtra: 16,890</span></div>
+              <div class="map-dot" style="top:65%;left:38%;" title="Karnataka"><span class="map-tooltip">Karnataka: 12,440</span></div>
+              <div class="map-dot active" style="top:72%;left:60%;" title="Tamil Nadu"><span class="map-tooltip">Tamil Nadu: 14,220</span></div>
+              <div class="map-dot" style="top:40%;left:70%;" title="West Bengal"><span class="map-tooltip">West Bengal: 11,180</span></div>
+              <div class="map-text">India — All 36 States &amp; UTs</div>
+            </div>
+            <div class="india-legend">
+              <span class="leg active-leg">● Active Hub</span>
+              <span class="leg"><span class="pulse-dot"></span> Alert Zone</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features — Government -->
+  <section class="features-section" id="features">
+    <div class="container">
+      <div class="text-center">
+        <div class="section-label">Platform Features</div>
+        <h2 class="section-title">Powerful Tools for Every Stakeholder</h2>
+        <p class="section-desc">Two tailored portals — one for government health authorities and one for citizens — each designed for maximum effectiveness.</p>
+      </div>
+      <div class="portals-tabs">
+        <button class="tab-btn active" onclick="switchTab('gov')">🏛️ Government Portal</button>
+        <button class="tab-btn" onclick="switchTab('citizen')">👤 Citizen Portal</button>
+      </div>
+      <div class="tab-content" id="tab-gov">
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#667eea,#764ba2)">📡</div>
+            <h3>Real-Time Sales Monitoring</h3>
+            <p>Live dashboard tracking medicine sales across all 1,20,000+ pharmacies with instant anomaly detection and alerts.</p>
+            <ul class="feature-list"><li>✓ Second-by-second data sync</li><li>✓ State and district level drill-down</li><li>✓ Customizable alert thresholds</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#f093fb,#f5576c)">🦠</div>
+            <h3>Disease Trend Analysis</h3>
+            <p>AI-powered analysis of medicine demand patterns to predict disease outbreaks before they escalate.</p>
+            <ul class="feature-list"><li>✓ Flu/fever surge early warning</li><li>✓ Seasonal disease prediction</li><li>✓ Regional epidemic modeling</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">🚨</div>
+            <h3>Fraud Medicine Detection</h3>
+            <p>Machine learning models analyze sales patterns to identify counterfeit, expired, or illegally distributed medicines.</p>
+            <ul class="feature-list"><li>✓ Abnormal sales pattern flagging</li><li>✓ Supplier chain tracing</li><li>✓ Regulatory action triggers</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">📊</div>
+            <h3>Demographics Analytics</h3>
+            <p>Age and gender-based health trend analysis revealing shifts in chronic disease burden across populations.</p>
+            <ul class="feature-list"><li>✓ Diabetes trend in youth</li><li>✓ Elderly medication patterns</li><li>✓ Urban vs rural comparison</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#fa709a,#fee140)">🗺️</div>
+            <h3>Geographic Visualization</h3>
+            <p>Interactive India map with heatmaps showing medicine shortages, outbreak zones, and pharmacy network density.</p>
+            <ul class="feature-list"><li>✓ State-level choropleth maps</li><li>✓ Outbreak hotspot detection</li><li>✓ Pharmacy coverage gaps</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#a18cd1,#fbc2eb)">🏥</div>
+            <h3>Pharmacy Network Mgmt</h3>
+            <p>Administer all connected pharmacies — approve new registrations, revoke licenses, monitor compliance.</p>
+            <ul class="feature-list"><li>✓ License verification</li><li>✓ Compliance monitoring</li><li>✓ Automated reporting</li></ul>
+          </div>
+        </div>
+        <div class="text-center" style="margin-top:40px;">
+          <a href="login.html?role=gov" class="btn btn-primary">Access Government Dashboard →</a>
+        </div>
+      </div>
+      <div class="tab-content hidden" id="tab-citizen">
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#1e90ff,#00c6ff)">🔍</div>
+            <h3>Medicine Search</h3>
+            <p>Search any medicine by name, composition, or brand and get instant results from nearby connected pharmacies.</p>
+            <ul class="feature-list"><li>✓ Generic & brand name search</li><li>✓ Real-time stock status</li><li>✓ Substitute suggestions</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">📍</div>
+            <h3>Locate Nearby Pharmacies</h3>
+            <p>Use your location to find pharmacies within your vicinity that have your required medicine in stock right now.</p>
+            <ul class="feature-list"><li>✓ GPS-based discovery</li><li>✓ Distance & route info</li><li>✓ Operating hours</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#fa709a,#fee140)">📱</div>
+            <h3>Real-Time Availability</h3>
+            <p>Live inventory data updated continuously from all connected pharmacies ensures you always get accurate stock info.</p>
+            <ul class="feature-list"><li>✓ Live stock updates</li><li>✓ Low stock alerts</li><li>✓ Reservation option</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#a18cd1,#fbc2eb)">ℹ️</div>
+            <h3>Medicine Information</h3>
+            <p>Access comprehensive medicine details including dosage, interactions, side effects, and government safety guidelines.</p>
+            <ul class="feature-list"><li>✓ Dosage guidelines</li><li>✓ Drug interactions</li><li>✓ Safety advisories</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#f5af19,#f12711)">🗺️</div>
+            <h3>Interactive Pharmacy Map</h3>
+            <p>Visual map showing all nearby pharmacies with filters for 24/7 availability, stock status, and distance.</p>
+            <ul class="feature-list"><li>✓ Interactive map view</li><li>✓ Filter by distance</li><li>✓ Turn-by-turn directions</li></ul>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">🔔</div>
+            <h3>Alerts &amp; Notifications</h3>
+            <p>Get notified when a medicine restocks at your preferred pharmacy or when a safety advisory is issued.</p>
+            <ul class="feature-list"><li>✓ Restock notifications</li><li>✓ Safety recall alerts</li><li>✓ Refill reminders</li></ul>
+          </div>
+        </div>
+        <div class="text-center" style="margin-top:40px;">
+          <a href="login.html?role=citizen" class="btn btn-primary">Search Medicines Now →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="how-section" id="how-it-works">
+    <div class="container">
+      <div class="text-center">
+        <div class="section-label">How It Works</div>
+        <h2 class="section-title">Four Pillars of NPIN</h2>
+        <p class="section-desc">A seamlessly integrated system from pharmacy POS to government analytics to citizen access.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">01</div>
+          <div class="step-icon">🏪</div>
+          <h3>Pharmacy Integration</h3>
+          <p>All licensed pharmacies connect their POS/inventory systems to NPIN via secure API, providing real-time sales data.</p>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-card">
+          <div class="step-num">02</div>
+          <div class="step-icon">☁️</div>
+          <h3>Secure Data Collection</h3>
+          <p>Data flows into our encrypted national database, anonymized and aggregated for privacy-compliant analysis.</p>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-card">
+          <div class="step-num">03</div>
+          <div class="step-icon">🤖</div>
+          <h3>AI Analytics Engine</h3>
+          <p>Machine learning models analyze patterns, detect anomalies, predict outbreaks, and flag fraudulent activities.</p>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-card">
+          <div class="step-num">04</div>
+          <div class="step-icon">📊</div>
+          <h3>Actionable Insights</h3>
+          <p>Insights delivered to government dashboards for policy decisions, and to citizens for medicine access.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="cta-section">
+    <div class="cta-bg">
+      <div class="cta-orb"></div>
+    </div>
+    <div class="container">
+      <div class="cta-content">
+        <div class="section-label" style="color:var(--accent-light)">Get Started Today</div>
+        <h2 style="color:white;margin-bottom:16px;">Join the National Health Intelligence Network</h2>
+        <p style="color:rgba(255,255,255,0.75);margin-bottom:40px;max-width:540px;margin-left:auto;margin-right:auto;">Whether you're a government health officer or a citizen looking for a medicine — NPIN has you covered.</p>
+        <div class="cta-buttons">
+          <a href="login.html?role=gov" class="btn btn-primary btn-lg">🏛️ Government Login</a>
+          <a href="login.html?role=citizen" class="btn btn-secondary btn-lg">👤 Citizen Login</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container-wide">
+      <div class="footer-grid">
+        <div>
+          <div class="navbar-brand" style="margin-bottom:0">
+            <div class="brand-icon">💊</div>
+            <div class="brand-text"><div class="brand-name">NPIN</div><div class="brand-sub">National Pharmacy Intelligence Network</div></div>
+          </div>
+          <p class="footer-brand-desc">A Government of India initiative under the Ministry of Health &amp; Family Welfare, designed to modernise India's pharmaceutical ecosystem.</p>
+        </div>
+        <div>
+          <div class="footer-title">Quick Links</div>
+          <ul class="footer-links">
+            <li><a href="#about">About NPIN</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="login.html">Login Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-title">Portals</div>
+          <ul class="footer-links">
+            <li><a href="login.html?role=gov">Government Dashboard</a></li>
+            <li><a href="login.html?role=citizen">Citizen Portal</a></li>
+            <li><a href="#">Pharmacy Registration</a></li>
+            <li><a href="#">API Developer Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-title">Contact</div>
+          <ul class="footer-links">
+            <li><a href="#">📧 npin@mohfw.gov.in</a></li>
+            <li><a href="#">📞 1800-11-4477 (Toll Free)</a></li>
+            <li><a href="#">🏛️ Ministry of Health, New Delhi</a></li>
+            <li><a href="#">Grievance Portal</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <div>© 2026 NPIN — Government of India. All rights reserved. | <a href="#" style="color:rgba(255,255,255,0.5)">Privacy Policy</a> | <a href="#" style="color:rgba(255,255,255,0.5)">Terms of Use</a></div>
+        <div class="footer-badges">
+          <span class="footer-badge">ISO 27001</span>
+          <span class="footer-badge">CERT-In</span>
+          <span class="footer-badge">NIC Hosted</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+  <script src="main.js"></script>
+</body>
+</html>
